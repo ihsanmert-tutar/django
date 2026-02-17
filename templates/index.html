@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Görev Yönetimi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            padding: 2rem;
+        }
+
+        header {
+            width: 100%;
+            padding: 1.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-outline:hover {
+            background: var(--glass-bg);
+        }
+
+        .btn-danger {
+            background: transparent;
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.5rem;
+            color: white;
+            outline: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .task-card {
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-todo {
+            background: #64748b;
+        }
+
+        .badge-in-progress {
+            background: #f59e0b;
+        }
+
+        .badge-done {
+            background: #10b981;
+        }
+
+        .user-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .user-list-item:last-child {
+            border-bottom: none;
+        }
+
+        .u-id {
+            background: var(--primary-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .notify {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            background: #4f46e5;
+            color: white;
+            z-index: 1000;
+            transform: translateY(150%);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .notify.show {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="notification" class="notify"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo">TaskFlow</div>
+            <div id="nav-user" class="hidden">
+                <span id="display-user"></span>
+                <button onclick="logout()" class="btn btn-outline btn-sm" style="margin-left: 1rem;">Çıkış</button>
+            </div>
+        </header>
+
+        <!-- Auth -->
+        <div id="auth-section" style="max-width: 400px; margin: 4rem auto; width: 100%;">
+            <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                <button onclick="showAuthTab('login')" id="tab-login" class="btn" style="flex:1">Giriş</button>
+                <button onclick="showAuthTab('register')" id="tab-register" class="btn btn-outline"
+                    style="flex:1">Kayıt</button>
+            </div>
+
+            <div id="login-form" class="glass-card">
+                <div class="form-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="login-username">
+                </div>
+                <div class="form-group">
+                    <label>Şifre</label>
+                    <input type="password" id="login-password">
+                </div>
+                <button onclick="login()" class="btn" style="width: 100%;">Giriş Yap</button>
+            </div>
+
+            <div id="register-form" class="glass-card hidden">
+                <div class="form-group">
+                    <label>Kullanıcı Adı</label>
+                    <input type="text" id="reg-username">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="reg-email">
+                </div>
+                <div class="form-group">
+                    <label>Şifre</label>
+                    <input type="password" id="reg-password">
+                </div>
+                <div class="form-group">
+                    <label>Rol</label>
+                    <select id="reg-role">
+                        <option value="ADMIN">Admin</option>
+                        <option value="MANAGER">Manager</option>
+                        <option value="EMPLOYEE" selected>Employee</option>
+                    </select>
+                </div>
+                <button onclick="register()" class="btn" style="width: 100%;">Kayıt Ol</button>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="hidden">
+            <div class="dashboard-grid">
+                <!-- Tasks Column -->
+                <div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h2>Görevler</h2>
+                        <button id="btn-new-task" onclick="showTaskModal()" class="btn">+ Yeni Görev</button>
+                    </div>
+                    <div id="task-list" class="task-grid"></div>
+                </div>
+
+                <!-- Users Column -->
+                <div id="user-section" class="hidden">
+                    <h2 style="margin-bottom: 1.5rem;">Kullanıcı Listesi</h2>
+                    <div class="glass-card" style="padding: 1rem;">
+                        <div id="user-list">
+                            <!-- Users will load here -->
+                        </div>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 1rem; text-align: center;">
+                            * Görev ataması yapmak için kullanıcı ID'sini not alın.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="task-modal" class="hidden"
+        style="position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100;">
+        <div class="glass-card" style="width: 100%; max-width: 500px;">
+            <h2 id="modal-title" style="margin-bottom: 1.5rem;">Yeni Görev</h2>
+            <input type="hidden" id="task-id">
+            <div class="form-group">
+                <label>Başlık</label>
+                <input type="text" id="task-title">
+            </div>
+            <div class="form-group">
+                <label>Açıklama</label>
+                <textarea id="task-desc" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Atanacak Kullanıcı ID (Listeden bakınız)</label>
+                <input type="number" id="task-assignee">
+            </div>
+            <div class="form-group">
+                <label>Durum</label>
+                <select id="task-status">
+                    <option value="TODO">To Do</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="DONE">Done</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button onclick="saveTask()" class="btn" style="flex: 1;">Kaydet</button>
+                <button onclick="closeModal()" class="btn btn-outline" style="flex: 1;">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        let accessToken = localStorage.getItem('access_token');
+
+        window.onload = () => { if (accessToken) checkAuth(); };
+
+        function notify(msg) {
+            const el = document.getElementById('notification');
+            el.innerText = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function showAuthTab(tab) {
+            document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('tab-login').classList.toggle('btn-outline', tab !== 'login');
+            document.getElementById('tab-register').classList.toggle('btn-outline', tab !== 'register');
+        }
+
+        async function login() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                const res = await fetch(`${API_URL}/auth/login/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('access_token', data.access);
+                    accessToken = data.access;
+                    checkAuth();
+                } else notify('Giriş başarısız.');
+            } catch (e) { notify('Hata oluştu.'); }
+        }
+
+        async function register() {
+            const data = {
+                username: document.getElementById('reg-username').value,
+                email: document.getElementById('reg-email').value,
+                password: document.getElementById('reg-password').value,
+                role: document.getElementById('reg-role').value
+            };
+            try {
+                const res = await fetch(`${API_URL}/auth/register/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) { notify('Kayıt başarılı!'); showAuthTab('login'); }
+                else notify('Kayıt hatası.');
+            } catch (e) { notify('Hata oluştu.'); }
+        }
+
+        function logout() { localStorage.clear(); location.reload(); }
+
+        function checkAuth() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('nav-user').classList.remove('hidden');
+            document.getElementById('display-user').innerText = 'Oturum Açıldı';
+            loadTasks();
+            loadUsers();
+        }
+
+        async function loadTasks() {
+            try {
+                const res = await fetch(`${API_URL}/tasks/`, {
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                if (res.ok) {
+                    const tasks = await res.json();
+                    renderTasks(tasks);
+                } else if (res.status === 401) logout();
+            } catch (e) { notify('Görevler yüklenemedi.'); }
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch(`${API_URL}/auth/users/`, {
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                if (res.ok) {
+                    const users = await res.json();
+                    renderUsers(users);
+                    document.getElementById('user-section').classList.remove('hidden');
+                }
+            } catch (e) { console.log('User list matching restricted for this role.'); }
+        }
+
+        function renderTasks(tasks) {
+            const list = document.getElementById('task-list');
+            list.innerHTML = tasks.length === 0 ? '<p style="color:var(--text-muted)">Henüz görev yok.</p>' : '';
+            tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = 'glass-card task-card';
+                card.innerHTML = `
+                    <span class="badge badge-${task.status.toLowerCase().replace(/_/g, '-')}">${task.status}</span>
+                    <h3 style="margin: 10px 0 5px;">${task.title}</h3>
+                    <p style="font-size:0.85rem">${task.description || ''}</p>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        Atanan ID: <span class="u-id">${task.assigned_to}</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button onclick="editTask(${task.id},'${task.title}','${task.description}',${task.assigned_to},'${task.status}')" class="btn btn-sm btn-outline">Düzenle</button>
+                        <button onclick="deleteTask(${task.id})" class="btn btn-sm btn-danger">Sil</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderUsers(users) {
+            const list = document.getElementById('user-list');
+            list.innerHTML = '';
+            users.forEach(u => {
+                const item = document.createElement('div');
+                item.className = 'user-list-item';
+                item.innerHTML = `
+                    <div>
+                        <span style="font-weight:600">${u.username}</span>
+                        <div style="font-size:0.7rem; color:var(--text-muted)">${u.role}</div>
+                    </div>
+                    <span class="u-id">ID: ${u.id}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function showTaskModal() {
+            document.getElementById('modal-title').innerText = 'Yeni Görev';
+            document.getElementById('task-id').value = '';
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+            document.getElementById('task-assignee').value = '';
+            document.getElementById('task-status').value = 'TODO';
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+
+        function editTask(id, title, desc, assignee, status) {
+            document.getElementById('modal-title').innerText = 'Görevi Düzenle';
+            document.getElementById('task-id').value = id;
+            document.getElementById('task-title').value = title;
+            document.getElementById('task-desc').value = desc;
+            document.getElementById('task-assignee').value = assignee;
+            document.getElementById('task-status').value = status;
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('task-modal').classList.add('hidden'); }
+
+        async function saveTask() {
+            const id = document.getElementById('task-id').value;
+            const data = {
+                title: document.getElementById('task-title').value,
+                description: document.getElementById('task-desc').value,
+                assigned_to: parseInt(document.getElementById('task-assignee').value),
+                status: document.getElementById('task-status').value
+            };
+            const method = id ? 'PATCH' : 'POST';
+            const url = id ? `${API_URL}/tasks/${id}/` : `${API_URL}/tasks/`;
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) { notify('Başarılı.'); closeModal(); loadTasks(); }
+                else { const err = await res.json(); notify('Hata: ' + JSON.stringify(err)); }
+            } catch (e) { notify('Bağlantı hatası.'); }
+        }
+
+        async function deleteTask(id) {
+            if (!confirm('Bu görevi silmek istediğinize emin misiniz?')) return;
+            try {
+                const res = await fetch(`${API_URL}/tasks/${id}/`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                if (res.ok) {
+                    notify('Görev silindi.');
+                    loadTasks();
+                } else {
+                    notify('Silme yetkiniz yok veya bir hata oluştu.');
+                }
+            } catch (e) { notify('Bağlantı hatası.'); }
+        }
+    </script>
+</body>
+
+</html>
